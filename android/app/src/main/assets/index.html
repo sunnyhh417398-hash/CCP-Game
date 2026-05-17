@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>紅色崛起 — Political Career RPG</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Georgia', 'Noto Serif TC', 'PMingLiU', serif; background: #0a0a0a; color: #e0e0e0; min-height: 100vh; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 12px rgba(220,38,38,0.3); } 50% { box-shadow: 0 0 24px rgba(220,38,38,0.6); } }
+  @keyframes glow { 0%,100% { text-shadow: 0 0 20px rgba(255,215,0,0.3); } 50% { text-shadow: 0 0 40px rgba(255,215,0,0.6); } }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: #0a0a0a; }
+  ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+  input::placeholder { color: #555; }
+  .screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+  .title-screen { background: linear-gradient(180deg, #0a0a0a 0%, #1a0a0a 100%); }
+  .title-label { font-size: 14px; letter-spacing: 8px; color: #dc2626; margin-bottom: 12px; font-weight: 300; }
+  .title-text { font-size: 56px; font-weight: 900; background: linear-gradient(180deg, #fbbf24, #dc2626); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1.2; margin-bottom: 8px; }
+  .title-sub { font-size: 16px; color: #888; margin-bottom: 40px; line-height: 1.6; }
+  .input-label { font-size: 13px; color: #777; margin-bottom: 8px; text-align: left; }
+  .name-input { width: 100%; padding: 14px 16px; background: #1a1a1a; border: 1px solid #333; border-radius: 8px; color: #fff; font-size: 18px; font-family: inherit; outline: none; }
+  .name-input:focus { border-color: #dc2626; }
+  .btn-primary { width: 100%; padding: 14px 0; background: linear-gradient(90deg, #991b1b, #dc2626); border: none; border-radius: 8px; color: #fff; font-size: 18px; font-weight: 700; cursor: pointer; letter-spacing: 4px; transition: all 0.3s; font-family: inherit; }
+  .btn-primary:hover { filter: brightness(1.15); }
+  .btn-primary:disabled { background: #333; color: #666; cursor: not-allowed; filter: none; }
+  .btn-gold { background: linear-gradient(90deg, #92400e, #fbbf24); color: #1a1a1a; }
+  .instructions { margin-top: 32px; font-size: 12px; color: #555; line-height: 1.8; text-align: left; }
+  .instructions strong { color: #777; display: block; margin-bottom: 4px; }
+  .top-bar { background: linear-gradient(90deg, #7f1d1d, #991b1b); padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
+  .top-bar .logo { font-weight: 700; font-size: 18px; color: #fbbf24; }
+  .top-bar .player-name { color: #fca5a5; font-size: 13px; margin-left: 12px; }
+  .top-bar .info { display: flex; gap: 16px; font-size: 13px; }
+  .top-bar .turn { color: #fca5a5; }
+  .top-bar .score { color: #fbbf24; font-weight: 600; }
+  .game-layout { max-width: 820px; margin: 0 auto; padding: 16px 20px; display: grid; grid-template-columns: 260px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 700px) { .game-layout { grid-template-columns: 1fr; } }
+  .sidebar-card { background: #111; border-radius: 12px; padding: 16px; border: 1px solid #222; margin-bottom: 12px; }
+  .rank-org { font-size: 14px; color: #aaa; letter-spacing: 1px; margin-bottom: 4px; }
+  .rank-title { font-size: 28px; font-weight: 800; animation: glow 3s ease-in-out infinite; }
+  .rank-en { font-size: 12px; color: #888; margin-top: 2px; }
+  .progress-label { font-size: 11px; color: #777; margin-bottom: 4px; margin-top: 12px; }
+  .progress-bar-outer { height: 6px; background: #222; border-radius: 3px; max-width: 200px; margin: 0 auto; overflow: hidden; }
+  .progress-bar-inner { height: 100%; background: linear-gradient(90deg, #b91c1c, #fbbf24); border-radius: 3px; transition: width 0.5s; }
+  .next-rank { font-size: 11px; color: #999; margin-top: 4px; }
+  .stat-row { margin-bottom: 8px; }
+  .stat-header { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 3px; color: #e0e0e0; }
+  .stat-val { font-weight: 600; }
+  .stat-bar-outer { height: 8px; background: #333; border-radius: 4px; overflow: hidden; }
+  .stat-bar-inner { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+  .hierarchy { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; }
+  .hierarchy-item { padding: 4px 8px; font-size: 11px; border-radius: 4px; text-align: center; border: 1px solid transparent; transition: all 0.3s; }
+  .hierarchy-current { font-weight: 700; color: #fff; background: linear-gradient(90deg, #991b1b, #b91c1c); border-color: #dc2626; animation: pulse 2s infinite; }
+  .hierarchy-past { color: #aaa; background: rgba(255,255,255,0.05); }
+  .hierarchy-future { color: #555; background: rgba(255,255,255,0.02); opacity: 0.4; }
+  .event-card { background: #1a1a1a; border: 1px solid #333; border-radius: 12px; padding: 20px; margin-top: 12px; animation: fadeIn 0.4s; }
+  .event-title { font-size: 18px; font-weight: 700; color: #fbbf24; margin-bottom: 8px; }
+  .event-desc { font-size: 14px; color: #ccc; line-height: 1.6; margin-bottom: 16px; }
+  .choices { display: flex; flex-direction: column; gap: 8px; }
+  .choice-btn { padding: 12px 16px; background: #2a2a2a; border: 1px solid #444; border-radius: 8px; color: #e0e0e0; font-size: 14px; cursor: pointer; text-align: left; transition: all 0.2s; font-family: inherit; }
+  .choice-btn:hover:not(:disabled) { background: #991b1b; border-color: #dc2626; }
+  .choice-btn:disabled { background: #222; color: #666; cursor: not-allowed; }
+  .effects { background: #111; border: 1px solid #333; border-radius: 8px; padding: 12px; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 12px; animation: fadeIn 0.3s; }
+  .effect-pos { font-size: 13px; color: #4ade80; font-weight: 600; }
+  .effect-neg { font-size: 13px; color: #f87171; font-weight: 600; }
+  .random-event { background: #1a1a0a; border: 1px solid #4a3f00; border-radius: 8px; padding: 12px; margin-top: 8px; font-size: 14px; color: #fbbf24; animation: fadeIn 0.4s; }
+  .promotion-banner { background: linear-gradient(90deg, #92400e, #78350f); border: 1px solid #fbbf24; border-radius: 10px; padding: 14px 20px; margin-bottom: 12px; text-align: center; font-size: 18px; font-weight: 700; color: #fbbf24; animation: fadeIn 0.5s; }
+  .next-btn { width: 100%; margin-top: 16px; }
+  .game-log { max-height: 160px; overflow-y: auto; background: #0a0a0a; border-radius: 8px; padding: 10px; margin-top: 12px; font-size: 12px; color: #888; line-height: 1.6; }
+  .log-entry { border-bottom: 1px solid #1a1a1a; padding: 4px 0; }
+  .log-turn { color: #555; }
+  .end-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+  .end-stat { background: #1a1a1a; border-radius: 8px; padding: 12px; text-align: center; }
+  .end-stat-val { font-size: 28px; font-weight: 700; color: #fbbf24; }
+  .end-stat-label { font-size: 12px; color: #888; margin-top: 4px; }
+  .end-stat-dead { color: #ef4444; }
+  .event-count { font-size: 11px; color: #555; text-align: right; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ═══════════════════════════════════════════════════════════════════
+//  RANKS
+// ═══════════════════════════════════════════════════════════════════
+const RANKS = [
+  { id:0, title:"黨員", titleEn:"Party Member", org:"基層黨組織", threshold:0, color:"#8B4513" },
+  { id:1, title:"支部書記", titleEn:"Branch Secretary", org:"基層黨組織", threshold:30, color:"#A0522D" },
+  { id:2, title:"縣委委員", titleEn:"County Committee Member", org:"縣級委員會", threshold:80, color:"#B8860B" },
+  { id:3, title:"縣委書記", titleEn:"County Party Secretary", org:"縣級委員會", threshold:150, color:"#CD853F" },
+  { id:4, title:"市委常委", titleEn:"Municipal Standing Committee", org:"市級委員會", threshold:250, color:"#C0C0C0" },
+  { id:5, title:"市委書記", titleEn:"Municipal Party Secretary", org:"市級委員會", threshold:380, color:"#A9A9A9" },
+  { id:6, title:"省委常委", titleEn:"Provincial Standing Committee", org:"省級委員會", threshold:540, color:"#DAA520" },
+  { id:7, title:"省委書記", titleEn:"Provincial Party Secretary", org:"省級委員會", threshold:730, color:"#FFD700" },
+  { id:8, title:"中央委員", titleEn:"Central Committee Member", org:"中央委員會", threshold:950, color:"#E8E8E8" },
+  { id:9, title:"中央政治局委員", titleEn:"Politburo Member", org:"中央政治局", threshold:1200, color:"#F5F5DC" },
+  { id:10, title:"政治局常委", titleEn:"Politburo Standing Committee", org:"中央政治局常務委員會", threshold:1500, color:"#FFFACD" },
+  { id:11, title:"中共中央總書記", titleEn:"General Secretary", org:"中國共產黨中央委員會", threshold:1850, color:"#FFD700" },
+];
+const SM = {
+  politics:{label:"政績",icon:"📊"}, connections:{label:"人脈",icon:"🤝"},
+  loyalty:{label:"忠誠",icon:"⭐"}, reputation:{label:"名聲",icon:"📢"},
+};
+
+// ═══════════════════════════════════════════════════════════════════
+//  100+ EVENTS  (40 local + 35 provincial + 30 central = 105)
+// ═══════════════════════════════════════════════════════════════════
+const EVENTS = { local: [
+  // --- LOCAL 1-10 ---
+  {id:"L01",title:"村莊基礎建設",desc:"你的轄區需要修建一條新道路。如何決定？",choices:[
+    {text:"優先民生，修建道路",effects:{politics:8,reputation:5,connections:-2,loyalty:2}},
+    {text:"節省預算，先發展經濟",effects:{politics:3,reputation:-2,connections:5,loyalty:3}},
+    {text:"向上級請示再做決定",effects:{politics:1,reputation:0,connections:2,loyalty:8}}]},
+  {id:"L02",title:"群眾上訪事件",desc:"有群眾因拆遷問題到你辦公室上訪。",choices:[
+    {text:"親自接待，協商解決",effects:{politics:5,reputation:8,connections:2,loyalty:0}},
+    {text:"按規定程序辦理",effects:{politics:3,reputation:2,connections:0,loyalty:6}},
+    {text:"向紀委報告前任遺留問題",effects:{politics:2,reputation:-1,connections:-3,loyalty:7}}]},
+  {id:"L03",title:"招商引資機會",desc:"一家外資企業有意在你的轄區投資建廠。",choices:[
+    {text:"全力招商，提供優惠政策",effects:{politics:10,reputation:3,connections:5,loyalty:-2}},
+    {text:"嚴格審查環保標準後再決定",effects:{politics:4,reputation:6,connections:0,loyalty:4}},
+    {text:"邀請上級領導共同考察",effects:{politics:3,reputation:1,connections:8,loyalty:5}}]},
+  {id:"L04",title:"幹部培訓班",desc:"組織部安排你參加為期一個月的黨校培訓。",choices:[
+    {text:"認真學習，積極發言",effects:{politics:2,reputation:3,connections:6,loyalty:7}},
+    {text:"利用機會結交各地幹部",effects:{politics:1,reputation:2,connections:10,loyalty:3}},
+    {text:"撰寫高質量研究報告",effects:{politics:7,reputation:5,connections:2,loyalty:4}}]},
+  {id:"L05",title:"自然災害應對",desc:"你的轄區遭遇暴雨洪災，情況緊急！",choices:[
+    {text:"親赴前線指揮救災",effects:{politics:6,reputation:10,connections:2,loyalty:5}},
+    {text:"協調各部門有序救援",effects:{politics:8,reputation:4,connections:5,loyalty:4}},
+    {text:"立即向上級匯報請求支援",effects:{politics:3,reputation:2,connections:3,loyalty:8}}]},
+  {id:"L06",title:"基層選舉風波",desc:"村委會換屆選舉中出現了賄選傳聞。",choices:[
+    {text:"嚴查到底，依紀處理",effects:{politics:5,reputation:7,connections:-4,loyalty:8}},
+    {text:"低調調解，維護穩定",effects:{politics:3,reputation:-2,connections:5,loyalty:3}},
+    {text:"上報紀委，申請聯合調查",effects:{politics:2,reputation:3,connections:0,loyalty:10}}]},
+  {id:"L07",title:"扶貧攻堅任務",desc:"你被派駐到貧困村擔任第一書記。",choices:[
+    {text:"發展特色產業帶動脫貧",effects:{politics:10,reputation:6,connections:3,loyalty:4}},
+    {text:"完善基礎設施改善民生",effects:{politics:7,reputation:8,connections:1,loyalty:5}},
+    {text:"嚴格落實上級扶貧政策",effects:{politics:4,reputation:3,connections:2,loyalty:9}}]},
+  {id:"L08",title:"鄰里糾紛調解",desc:"兩戶農家因土地邊界問題發生激烈衝突。",choices:[
+    {text:"親自丈量土地，公正裁決",effects:{politics:6,reputation:8,connections:0,loyalty:3}},
+    {text:"請鄉鎮司法所介入調解",effects:{politics:3,reputation:4,connections:2,loyalty:5}},
+    {text:"召開村民大會公開討論",effects:{politics:4,reputation:6,connections:4,loyalty:4}}]},
+  {id:"L09",title:"農產品滯銷危機",desc:"今年豐收但農產品價格暴跌，農民焦急萬分。",choices:[
+    {text:"聯繫電商平台開展網上銷售",effects:{politics:10,reputation:7,connections:3,loyalty:2}},
+    {text:"向上級申請農業補貼",effects:{politics:4,reputation:3,connections:2,loyalty:8}},
+    {text:"組織農民成立合作社統一銷售",effects:{politics:8,reputation:5,connections:5,loyalty:3}}]},
+  {id:"L10",title:"學校危房改造",desc:"村裡的小學校舍已成危房，急需重建。",choices:[
+    {text:"發動社會捐款，立即動工",effects:{politics:8,reputation:10,connections:4,loyalty:1}},
+    {text:"向教育局申請專項資金",effects:{politics:5,reputation:3,connections:2,loyalty:7}},
+    {text:"與企業合作共建希望小學",effects:{politics:6,reputation:5,connections:8,loyalty:2}}]},
+  // --- LOCAL 11-20 ---
+  {id:"L11",title:"環境污染投訴",desc:"村民反映附近工廠排放廢水污染了農田。",choices:[
+    {text:"立即責令工廠停產整改",effects:{politics:5,reputation:9,connections:-4,loyalty:5}},
+    {text:"協調工廠賠償村民損失",effects:{politics:6,reputation:5,connections:3,loyalty:3}},
+    {text:"上報環保部門聯合執法",effects:{politics:3,reputation:4,connections:0,loyalty:8}}]},
+  {id:"L12",title:"黨建示範點創建",desc:"上級要求你的轄區創建黨建示範點。",choices:[
+    {text:"創新黨建模式，打造特色品牌",effects:{politics:9,reputation:5,connections:2,loyalty:6}},
+    {text:"按照標準化要求穩步推進",effects:{politics:4,reputation:3,connections:1,loyalty:9}},
+    {text:"邀請上級領導蒞臨指導",effects:{politics:3,reputation:2,connections:8,loyalty:5}}]},
+  {id:"L13",title:"村民飲水安全",desc:"部分村民的飲用水源被檢測出重金屬超標。",choices:[
+    {text:"緊急調配安全水源，啟動水利工程",effects:{politics:8,reputation:10,connections:-1,loyalty:4}},
+    {text:"向上級申報農村安全飲水項目",effects:{politics:5,reputation:4,connections:2,loyalty:7}},
+    {text:"聯繫環保組織協助治理水源",effects:{politics:4,reputation:6,connections:6,loyalty:2}}]},
+  {id:"L14",title:"鄉村振興計劃",desc:"中央推進鄉村振興戰略，你負責本地實施。",choices:[
+    {text:"發展農村旅遊和民宿產業",effects:{politics:10,reputation:6,connections:4,loyalty:2}},
+    {text:"推進農業現代化和機械化",effects:{politics:8,reputation:4,connections:2,loyalty:5}},
+    {text:"嚴格按照中央文件精神落實",effects:{politics:4,reputation:2,connections:1,loyalty:10}}]},
+  {id:"L15",title:"非法採礦舉報",desc:"有人舉報轄區內存在非法採礦活動。",choices:[
+    {text:"組織聯合執法，堅決取締",effects:{politics:6,reputation:8,connections:-5,loyalty:7}},
+    {text:"先摸清情況再做處理",effects:{politics:4,reputation:2,connections:3,loyalty:4}},
+    {text:"向上級部門報告，請求聯合查處",effects:{politics:3,reputation:4,connections:0,loyalty:9}}]},
+  {id:"L16",title:"農村醫療改善",desc:"村衛生所條件簡陋，群眾看病困難。",choices:[
+    {text:"引進鄉村醫生，改善設備",effects:{politics:7,reputation:8,connections:2,loyalty:3}},
+    {text:"推動遠程醫療服務試點",effects:{politics:9,reputation:5,connections:3,loyalty:3}},
+    {text:"向衛生局爭取醫療資源下沉",effects:{politics:4,reputation:3,connections:4,loyalty:7}}]},
+  {id:"L17",title:"年輕幹部帶教",desc:"組織部安排一名年輕選調生到你身邊學習。",choices:[
+    {text:"悉心帶教，傳授基層經驗",effects:{politics:3,reputation:5,connections:7,loyalty:5}},
+    {text:"讓他獨立負責一個項目鍛煉",effects:{politics:6,reputation:4,connections:4,loyalty:4}},
+    {text:"帶他走訪群眾了解民情",effects:{politics:4,reputation:7,connections:3,loyalty:5}}]},
+  {id:"L18",title:"道路交通事故",desc:"轄區內一條公路發生嚴重交通事故。",choices:[
+    {text:"第一時間趕赴現場組織救援",effects:{politics:5,reputation:9,connections:1,loyalty:5}},
+    {text:"啟動應急預案，協調各方力量",effects:{politics:7,reputation:5,connections:4,loyalty:5}},
+    {text:"向上級報告並申請增設安全設施",effects:{politics:3,reputation:3,connections:2,loyalty:8}}]},
+  {id:"L19",title:"宗族勢力干預",desc:"村裡大姓宗族試圖干預村委會決策。",choices:[
+    {text:"堅持原則，依法依規辦事",effects:{politics:5,reputation:6,connections:-3,loyalty:9}},
+    {text:"與族長溝通協調，爭取理解",effects:{politics:4,reputation:3,connections:7,loyalty:2}},
+    {text:"加強基層黨組織建設以制衡",effects:{politics:6,reputation:4,connections:1,loyalty:8}}]},
+  {id:"L20",title:"文化活動組織",desc:"上級要求組織群眾性精神文明建設活動。",choices:[
+    {text:"舉辦農民文化節，豐富群眾生活",effects:{politics:5,reputation:8,connections:4,loyalty:4}},
+    {text:"建設農家書屋和文化廣場",effects:{politics:7,reputation:6,connections:2,loyalty:4}},
+    {text:"組織學習宣傳黨的方針政策",effects:{politics:3,reputation:2,connections:1,loyalty:10}}]},
+  // --- LOCAL 21-30 ---
+  {id:"L21",title:"信訪積案化解",desc:"轄區有一起歷時多年的信訪老案待解決。",choices:[
+    {text:"深入調查真相，公正解決",effects:{politics:7,reputation:9,connections:-2,loyalty:4}},
+    {text:"多方協調，促成和解",effects:{politics:5,reputation:5,connections:5,loyalty:4}},
+    {text:"請上級信訪部門牽頭處理",effects:{politics:2,reputation:2,connections:2,loyalty:8}}]},
+  {id:"L22",title:"電信詐騙高發",desc:"近期轄區內電信詐騙案件頻發。",choices:[
+    {text:"組織全村防詐宣傳教育",effects:{politics:5,reputation:7,connections:2,loyalty:4}},
+    {text:"配合公安機關深入排查",effects:{politics:4,reputation:4,connections:3,loyalty:7}},
+    {text:"建立聯防聯控預警機制",effects:{politics:8,reputation:5,connections:4,loyalty:4}}]},
+  {id:"L23",title:"土地確權爭議",desc:"農村土地確權過程中出現大量權屬爭議。",choices:[
+    {text:"逐戶走訪核實，公開公正處理",effects:{politics:6,reputation:8,connections:0,loyalty:5}},
+    {text:"組建專業工作組集中處理",effects:{politics:7,reputation:4,connections:3,loyalty:5}},
+    {text:"嚴格按照國家政策標準執行",effects:{politics:4,reputation:3,connections:1,loyalty:9}}]},
+  {id:"L24",title:"留守兒童問題",desc:"村裡留守兒童數量增多，教育和安全問題突出。",choices:[
+    {text:"建立留守兒童之家和課後輔導站",effects:{politics:7,reputation:9,connections:2,loyalty:3}},
+    {text:"發動志願者結對幫扶",effects:{politics:5,reputation:7,connections:5,loyalty:3}},
+    {text:"向上級爭取教育專項扶持資金",effects:{politics:4,reputation:3,connections:2,loyalty:8}}]},
+  {id:"L25",title:"農村廁所革命",desc:"上級推動農村「廁所革命」改造任務。",choices:[
+    {text:"因地制宜，推廣適合本地的改廁模式",effects:{politics:8,reputation:5,connections:2,loyalty:4}},
+    {text:"嚴格按標準完成數量指標",effects:{politics:5,reputation:2,connections:1,loyalty:8}},
+    {text:"引入社會資本參與建設",effects:{politics:4,reputation:3,connections:7,loyalty:3}}]},
+  {id:"L26",title:"村幹部作風問題",desc:"有村幹部被舉報存在吃拿卡要行為。",choices:[
+    {text:"嚴肅查處，絕不姑息",effects:{politics:5,reputation:8,connections:-5,loyalty:9}},
+    {text:"先進行誡勉談話，給予改正機會",effects:{politics:3,reputation:2,connections:4,loyalty:4}},
+    {text:"移交紀檢監察機關處理",effects:{politics:2,reputation:4,connections:-2,loyalty:10}}]},
+  {id:"L27",title:"網格化管理推廣",desc:"上級要求推廣社區網格化管理模式。",choices:[
+    {text:"創新智慧網格，引入數字化手段",effects:{politics:9,reputation:4,connections:3,loyalty:4}},
+    {text:"發動黨員擔任網格員",effects:{politics:5,reputation:5,connections:2,loyalty:7}},
+    {text:"與鄰鎮交流經驗共同推進",effects:{politics:4,reputation:3,connections:7,loyalty:4}}]},
+  {id:"L28",title:"集體經濟壯大",desc:"村集體經濟薄弱，需要找到發展路徑。",choices:[
+    {text:"盤活閒置資源，發展集體產業",effects:{politics:10,reputation:5,connections:3,loyalty:3}},
+    {text:"引進龍頭企業合作經營",effects:{politics:6,reputation:3,connections:8,loyalty:2}},
+    {text:"申請上級扶持資金啟動項目",effects:{politics:4,reputation:2,connections:2,loyalty:8}}]},
+  {id:"L29",title:"疫情防控任務",desc:"突發公共衛生事件，需要緊急組織防控。",choices:[
+    {text:"全面動員，嚴格執行防控措施",effects:{politics:7,reputation:6,connections:-1,loyalty:8}},
+    {text:"科學精準防控，減少對經濟的影響",effects:{politics:8,reputation:7,connections:3,loyalty:3}},
+    {text:"服從上級統一指揮調度",effects:{politics:3,reputation:3,connections:2,loyalty:10}}]},
+  {id:"L30",title:"光伏發電項目",desc:"有企業提議在村裡建設光伏發電站。",choices:[
+    {text:"積極推進，為村民增加收入",effects:{politics:9,reputation:5,connections:5,loyalty:2}},
+    {text:"慎重評估對農田的影響",effects:{politics:4,reputation:6,connections:0,loyalty:5}},
+    {text:"召開村民代表大會集體決議",effects:{politics:5,reputation:7,connections:3,loyalty:5}}]},
+  // --- LOCAL 31-40 ---
+  {id:"L31",title:"老年人養老問題",desc:"村裡獨居老人增多，養老問題日益突出。",choices:[
+    {text:"建設農村互助養老幸福院",effects:{politics:8,reputation:9,connections:2,loyalty:3}},
+    {text:"組織志願者定期上門服務",effects:{politics:5,reputation:7,connections:4,loyalty:3}},
+    {text:"向民政局申請養老服務項目",effects:{politics:3,reputation:3,connections:2,loyalty:8}}]},
+  {id:"L32",title:"秸稈焚燒禁令",desc:"秋收季節，禁止秸稈焚燒的壓力很大。",choices:[
+    {text:"推廣秸稈還田和綜合利用技術",effects:{politics:9,reputation:6,connections:2,loyalty:4}},
+    {text:"嚴格巡查執法，杜絕焚燒",effects:{politics:5,reputation:-1,connections:-2,loyalty:8}},
+    {text:"聯繫企業收購秸稈做生物質燃料",effects:{politics:7,reputation:4,connections:6,loyalty:2}}]},
+  {id:"L33",title:"河道治理工程",desc:"轄區內河道淤積嚴重，汛期有隱患。",choices:[
+    {text:"組織村民義務清淤，幹群同心",effects:{politics:6,reputation:8,connections:3,loyalty:5}},
+    {text:"申請水利專項資金進行治理",effects:{politics:5,reputation:3,connections:2,loyalty:7}},
+    {text:"引入第三方公司專業施工",effects:{politics:7,reputation:4,connections:5,loyalty:3}}]},
+  {id:"L34",title:"民族團結工作",desc:"轄區內有少數民族聚居村落，需加強團結。",choices:[
+    {text:"舉辦民族文化交流活動",effects:{politics:6,reputation:8,connections:5,loyalty:4}},
+    {text:"落實民族優惠政策，改善生活",effects:{politics:7,reputation:5,connections:2,loyalty:6}},
+    {text:"組織雙語幹部深入走訪",effects:{politics:4,reputation:6,connections:3,loyalty:7}}]},
+  {id:"L35",title:"農村電商發展",desc:"上級鼓勵發展農村電子商務。",choices:[
+    {text:"培訓農民直播帶貨，打造網紅農產品",effects:{politics:10,reputation:7,connections:4,loyalty:1}},
+    {text:"建設村級電商服務站",effects:{politics:7,reputation:5,connections:3,loyalty:4}},
+    {text:"對接大型電商平台簽訂合作協議",effects:{politics:5,reputation:3,connections:8,loyalty:3}}]},
+  {id:"L36",title:"違章建築處理",desc:"多處違章建築被發現，拆除阻力很大。",choices:[
+    {text:"依法拆除，一視同仁",effects:{politics:5,reputation:5,connections:-5,loyalty:8}},
+    {text:"先溝通勸導，限期自行拆除",effects:{politics:4,reputation:4,connections:3,loyalty:4}},
+    {text:"申請城管和法院強制執行",effects:{politics:3,reputation:2,connections:-2,loyalty:9}}]},
+  {id:"L37",title:"基層減負行動",desc:"上級要求清理不必要的台賬報表，為基層減負。",choices:[
+    {text:"大幅精簡會議和報表，提高效率",effects:{politics:7,reputation:7,connections:3,loyalty:4}},
+    {text:"按照上級要求逐項落實",effects:{politics:4,reputation:2,connections:1,loyalty:8}},
+    {text:"徵求基層幹部意見後針對性減負",effects:{politics:5,reputation:6,connections:5,loyalty:4}}]},
+  {id:"L38",title:"黨員冬訓活動",desc:"年末需組織黨員開展冬訓學習活動。",choices:[
+    {text:"創新形式，結合實際案例教學",effects:{politics:6,reputation:5,connections:4,loyalty:6}},
+    {text:"組織外出參觀學習先進典型",effects:{politics:4,reputation:4,connections:7,loyalty:4}},
+    {text:"嚴格按照教材內容系統學習",effects:{politics:3,reputation:2,connections:1,loyalty:9}}]},
+  {id:"L39",title:"應急物資儲備",desc:"上級要求加強基層應急物資儲備體系建設。",choices:[
+    {text:"建立標準化應急物資倉庫",effects:{politics:7,reputation:4,connections:2,loyalty:6}},
+    {text:"與周邊鄉鎮共建共享物資庫",effects:{politics:5,reputation:3,connections:7,loyalty:4}},
+    {text:"申請專項資金採購應急設備",effects:{politics:4,reputation:2,connections:2,loyalty:8}}]},
+  {id:"L40",title:"村規民約修訂",desc:"村裡的村規民約已多年未更新，需要修訂。",choices:[
+    {text:"廣泛徵求村民意見，民主修訂",effects:{politics:5,reputation:8,connections:3,loyalty:4}},
+    {text:"參考先進村莊經驗，結合本村特色",effects:{politics:7,reputation:5,connections:4,loyalty:4}},
+    {text:"嚴格對照法律法規逐條審核",effects:{politics:4,reputation:3,connections:1,loyalty:9}}]},
+],
+// ═══════════════════════════════════════════════════════════════════
+provincial: [
+  // --- PROVINCIAL 1-10 ---
+  {id:"P01",title:"省級經濟規劃",desc:"省委要制定新的五年發展規劃，你負責草案。",choices:[
+    {text:"大膽改革，推動產業轉型",effects:{politics:12,reputation:5,connections:-3,loyalty:2}},
+    {text:"穩中求進，延續現有方針",effects:{politics:5,reputation:3,connections:4,loyalty:8}},
+    {text:"廣泛調研，博取各方意見",effects:{politics:7,reputation:7,connections:8,loyalty:4}}]},
+  {id:"P02",title:"反腐風暴",desc:"中紀委巡視組進駐你的省份，發現了一些問題線索。",choices:[
+    {text:"全力配合調查，絕不護短",effects:{politics:5,reputation:8,connections:-5,loyalty:12}},
+    {text:"主動自查自糾，先行整改",effects:{politics:8,reputation:5,connections:-2,loyalty:8}},
+    {text:"利用機會推動制度改革",effects:{politics:10,reputation:6,connections:0,loyalty:6}}]},
+  {id:"P03",title:"重大工程決策",desc:"中央批准了一項跨省高鐵項目，需要你協調推進。",choices:[
+    {text:"雷厲風行推進徵地拆遷",effects:{politics:10,reputation:-3,connections:5,loyalty:6}},
+    {text:"兼顧民意，穩步推進",effects:{politics:6,reputation:8,connections:3,loyalty:4}},
+    {text:"向中央爭取更多補償資金",effects:{politics:4,reputation:5,connections:8,loyalty:2}}]},
+  {id:"P04",title:"輿論危機處理",desc:"一起環境污染事件在網上引發巨大輿論風暴。",choices:[
+    {text:"第一時間公開透明回應",effects:{politics:6,reputation:12,connections:-2,loyalty:3}},
+    {text:"先調查清楚再統一發布",effects:{politics:8,reputation:2,connections:3,loyalty:7}},
+    {text:"嚴懲責任企業以平民憤",effects:{politics:7,reputation:8,connections:-4,loyalty:5}}]},
+  {id:"P05",title:"幹部人事調整",desc:"省委組織部需要推薦幾位幹部擔任重要職位。",choices:[
+    {text:"唯才是舉，推薦能力最強者",effects:{politics:8,reputation:6,connections:4,loyalty:3}},
+    {text:"平衡各方勢力，穩妥安排",effects:{politics:4,reputation:2,connections:10,loyalty:5}},
+    {text:"嚴格按組織程序民主推薦",effects:{politics:3,reputation:4,connections:2,loyalty:10}}]},
+  {id:"P06",title:"對外開放試驗區",desc:"中央考慮在你省設立新的自由貿易試驗區。",choices:[
+    {text:"積極爭取，提出創新方案",effects:{politics:12,reputation:5,connections:6,loyalty:2}},
+    {text:"先做好風險評估再申報",effects:{politics:6,reputation:5,connections:2,loyalty:7}},
+    {text:"聯合鄰省共同申報",effects:{politics:5,reputation:3,connections:12,loyalty:4}}]},
+  {id:"P07",title:"省會城市擴容",desc:"省會城市發展迅速，討論行政區劃調整。",choices:[
+    {text:"推動大膽擴區，做大省會",effects:{politics:11,reputation:4,connections:3,loyalty:3}},
+    {text:"優化現有佈局，精細化管理",effects:{politics:6,reputation:6,connections:2,loyalty:6}},
+    {text:"充分聽取各方意見再決策",effects:{politics:4,reputation:5,connections:7,loyalty:5}}]},
+  {id:"P08",title:"教育公平問題",desc:"省內城鄉教育差距引發社會廣泛討論。",choices:[
+    {text:"加大農村教育投入，推動師資輪崗",effects:{politics:9,reputation:10,connections:-1,loyalty:4}},
+    {text:"推進教育信息化，縮小數字鴻溝",effects:{politics:8,reputation:6,connections:3,loyalty:4}},
+    {text:"按中央教育改革部署穩步推進",effects:{politics:4,reputation:3,connections:1,loyalty:9}}]},
+  {id:"P09",title:"國企改革攻堅",desc:"省內幾家大型國企經營困難，需要改革。",choices:[
+    {text:"引入民營資本進行混合所有制改革",effects:{politics:12,reputation:5,connections:4,loyalty:-1}},
+    {text:"內部改革降本增效，保留國有控制",effects:{politics:7,reputation:4,connections:2,loyalty:7}},
+    {text:"向中央請示戰略重組方案",effects:{politics:4,reputation:2,connections:3,loyalty:10}}]},
+  {id:"P10",title:"醫療體制改革",desc:"省內群眾看病難看病貴問題突出。",choices:[
+    {text:"推動分級診療，強化基層醫療",effects:{politics:10,reputation:8,connections:2,loyalty:3}},
+    {text:"引進社會資本辦醫，增加供給",effects:{politics:7,reputation:4,connections:6,loyalty:2}},
+    {text:"落實國家醫改政策，穩步推進",effects:{politics:4,reputation:3,connections:1,loyalty:9}}]},
+  // --- PROVINCIAL 11-20 ---
+  {id:"P11",title:"跨區域環保合作",desc:"鄰省工業污染影響本省水質，需要協調。",choices:[
+    {text:"主動對話鄰省，建立聯防聯治機制",effects:{politics:8,reputation:6,connections:8,loyalty:3}},
+    {text:"向中央環保督察組反映問題",effects:{politics:4,reputation:5,connections:-2,loyalty:9}},
+    {text:"先治理本省段，做出表率",effects:{politics:7,reputation:7,connections:1,loyalty:5}}]},
+  {id:"P12",title:"科技創新突破",desc:"省內一家科研機構在關鍵技術上取得重大突破。",choices:[
+    {text:"大力扶持，打造省級科技名片",effects:{politics:11,reputation:8,connections:3,loyalty:2}},
+    {text:"推動產學研結合，加速成果轉化",effects:{politics:9,reputation:5,connections:5,loyalty:3}},
+    {text:"向中央申報國家級重點實驗室",effects:{politics:5,reputation:4,connections:2,loyalty:8}}]},
+  {id:"P13",title:"房地產市場調控",desc:"省會房價飆升，社會不滿情緒增加。",choices:[
+    {text:"出台嚴格限購限貸政策",effects:{politics:6,reputation:9,connections:-4,loyalty:6}},
+    {text:"增加土地供給，疏導需求",effects:{politics:8,reputation:5,connections:3,loyalty:4}},
+    {text:"嚴格執行中央房地產調控政策",effects:{politics:4,reputation:3,connections:1,loyalty:10}}]},
+  {id:"P14",title:"交通樞紐建設",desc:"省內計劃建設綜合交通樞紐，選址有爭議。",choices:[
+    {text:"基於數據分析選擇最優方案",effects:{politics:9,reputation:6,connections:2,loyalty:4}},
+    {text:"平衡各地市利益，折中選址",effects:{politics:5,reputation:3,connections:8,loyalty:4}},
+    {text:"報請中央發改委審批決定",effects:{politics:3,reputation:2,connections:2,loyalty:9}}]},
+  {id:"P15",title:"文旅產業發展",desc:"省內文化旅遊資源豐富但開發不足。",choices:[
+    {text:"打造省級文旅品牌，舉辦國際節慶",effects:{politics:10,reputation:8,connections:5,loyalty:1}},
+    {text:"保護優先，有序開發",effects:{politics:6,reputation:6,connections:2,loyalty:5}},
+    {text:"引進大型文旅集團投資運營",effects:{politics:5,reputation:3,connections:9,loyalty:2}}]},
+  {id:"P16",title:"省級黨代會籌備",desc:"五年一屆的省級黨代會即將召開。",choices:[
+    {text:"精心起草工作報告，總結創新成果",effects:{politics:8,reputation:5,connections:3,loyalty:7}},
+    {text:"廣泛徵求各方意見，凝聚共識",effects:{politics:5,reputation:6,connections:7,loyalty:5}},
+    {text:"嚴格按照中央精神準備文件",effects:{politics:3,reputation:2,connections:1,loyalty:12}}]},
+  {id:"P17",title:"數字政府建設",desc:"推進「放管服」改革，建設數字政府。",choices:[
+    {text:"打造全國領先的政務服務平台",effects:{politics:11,reputation:7,connections:2,loyalty:3}},
+    {text:"穩步推進，確保數據安全",effects:{politics:6,reputation:4,connections:2,loyalty:7}},
+    {text:"學習先進省份經驗，借鑑複製",effects:{politics:5,reputation:3,connections:6,loyalty:5}}]},
+  {id:"P18",title:"糧食安全保障",desc:"極端天氣導致農業減產，糧食安全承壓。",choices:[
+    {text:"啟動省級糧食儲備，穩定市場供應",effects:{politics:8,reputation:7,connections:2,loyalty:6}},
+    {text:"推動農業保險全覆蓋",effects:{politics:6,reputation:5,connections:4,loyalty:4}},
+    {text:"向中央申請緊急農業補貼",effects:{politics:4,reputation:3,connections:2,loyalty:9}}]},
+  {id:"P19",title:"民營經濟困境",desc:"省內民營企業融資難、稅負重，經營困難。",choices:[
+    {text:"出台減稅降費政策，優化營商環境",effects:{politics:10,reputation:8,connections:5,loyalty:1}},
+    {text:"搭建政銀企對接平台解決融資",effects:{politics:7,reputation:5,connections:7,loyalty:3}},
+    {text:"落實中央支持民營經濟政策",effects:{politics:4,reputation:3,connections:2,loyalty:9}}]},
+  {id:"P20",title:"重大安全事故",desc:"省內發生重大安全生產事故，造成人員傷亡。",choices:[
+    {text:"親赴現場指揮救援並公開道歉",effects:{politics:5,reputation:10,connections:-3,loyalty:5}},
+    {text:"嚴查事故原因，嚴肅追責",effects:{politics:7,reputation:7,connections:-4,loyalty:7}},
+    {text:"向中央匯報並接受調查",effects:{politics:3,reputation:4,connections:-1,loyalty:10}}]},
+  // --- PROVINCIAL 21-35 ---
+  {id:"P21",title:"高校畢業生就業",desc:"今年省內高校畢業生就業形勢嚴峻。",choices:[
+    {text:"舉辦大型招聘會，鼓勵創業",effects:{politics:8,reputation:7,connections:4,loyalty:2}},
+    {text:"推動企業擴招，提供補貼",effects:{politics:7,reputation:5,connections:5,loyalty:3}},
+    {text:"引導畢業生到基層和西部就業",effects:{politics:5,reputation:3,connections:2,loyalty:8}}]},
+  {id:"P22",title:"城市更新改造",desc:"老舊城區改造涉及大量居民搬遷。",choices:[
+    {text:"打造示範項目，原地回遷",effects:{politics:9,reputation:8,connections:2,loyalty:3}},
+    {text:"貨幣補償為主，加速推進",effects:{politics:7,reputation:3,connections:4,loyalty:5}},
+    {text:"充分尊重居民意願，個性化方案",effects:{politics:5,reputation:7,connections:3,loyalty:5}}]},
+  {id:"P23",title:"碳達峰行動",desc:"需要制定省級碳達峰實施方案。",choices:[
+    {text:"率先關停高污染企業，爭當示範",effects:{politics:8,reputation:8,connections:-4,loyalty:6}},
+    {text:"漸進轉型，設置合理過渡期",effects:{politics:6,reputation:5,connections:4,loyalty:5}},
+    {text:"嚴格按國家時間表執行",effects:{politics:4,reputation:3,connections:1,loyalty:10}}]},
+  {id:"P24",title:"農民工權益保障",desc:"建築工地農民工被拖欠工資問題嚴重。",choices:[
+    {text:"嚴厲打擊惡意欠薪，公開曝光",effects:{politics:6,reputation:10,connections:-3,loyalty:5}},
+    {text:"建立工資保證金和監管制度",effects:{politics:8,reputation:6,connections:2,loyalty:5}},
+    {text:"聯合勞動監察和法院聯動處置",effects:{politics:5,reputation:5,connections:3,loyalty:7}}]},
+  {id:"P25",title:"省際合作項目",desc:"鄰省提議共建經濟合作區。",choices:[
+    {text:"主導談判，爭取更多利益",effects:{politics:9,reputation:4,connections:6,loyalty:3}},
+    {text:"互利共贏，平等合作",effects:{politics:6,reputation:6,connections:8,loyalty:4}},
+    {text:"請示中央發改委協調推進",effects:{politics:3,reputation:3,connections:3,loyalty:9}}]},
+  {id:"P26",title:"省級巡察工作",desc:"作為省委巡察工作領導小組成員推進巡察。",choices:[
+    {text:"聚焦重點領域，深入查找問題",effects:{politics:7,reputation:6,connections:-3,loyalty:9}},
+    {text:"全面覆蓋，不留死角",effects:{politics:6,reputation:5,connections:-2,loyalty:8}},
+    {text:"注重整改實效，跟蹤問效",effects:{politics:8,reputation:4,connections:1,loyalty:7}}]},
+  {id:"P27",title:"少數民族地區發展",desc:"省內少數民族地區經濟發展相對滯後。",choices:[
+    {text:"加大對口支援力度，產業幫扶",effects:{politics:9,reputation:7,connections:3,loyalty:4}},
+    {text:"尊重民族特色，發展特色經濟",effects:{politics:7,reputation:6,connections:4,loyalty:4}},
+    {text:"落實中央民族區域自治政策",effects:{politics:4,reputation:4,connections:1,loyalty:9}}]},
+  {id:"P28",title:"智慧城市建設",desc:"省會城市計劃打造智慧城市示範區。",choices:[
+    {text:"引入頂尖科技企業合作建設",effects:{politics:10,reputation:5,connections:7,loyalty:1}},
+    {text:"自主研發，培育本地科技產業",effects:{politics:8,reputation:6,connections:3,loyalty:4}},
+    {text:"按國家智慧城市標準穩步推進",effects:{politics:5,reputation:3,connections:2,loyalty:8}}]},
+  {id:"P29",title:"人才引進計劃",desc:"省內高端人才流失嚴重，需要吸引人才。",choices:[
+    {text:"出台重磅人才政策，高薪引進",effects:{politics:10,reputation:6,connections:5,loyalty:1}},
+    {text:"改善營商和生活環境留住人才",effects:{politics:7,reputation:7,connections:3,loyalty:4}},
+    {text:"對接國家人才計劃，爭取名額",effects:{politics:4,reputation:3,connections:3,loyalty:8}}]},
+  {id:"P30",title:"長江/黃河流域治理",desc:"省內河流生態治理任務艱巨。",choices:[
+    {text:"實施最嚴格的流域保護措施",effects:{politics:7,reputation:9,connections:-2,loyalty:6}},
+    {text:"統籌治理與發展，綠色轉型",effects:{politics:9,reputation:6,connections:3,loyalty:4}},
+    {text:"配合國家流域治理統一部署",effects:{politics:4,reputation:3,connections:2,loyalty:9}}]},
+  {id:"P31",title:"網絡安全事件",desc:"省級政務系統遭遇黑客攻擊。",choices:[
+    {text:"立即啟動應急響應，對外透明通報",effects:{politics:6,reputation:8,connections:0,loyalty:6}},
+    {text:"內部處置，加強安全防護",effects:{politics:7,reputation:3,connections:3,loyalty:6}},
+    {text:"上報國家網信辦，請求技術支援",effects:{politics:3,reputation:4,connections:2,loyalty:9}}]},
+  {id:"P32",title:"地方債務風險",desc:"省內部分地市政府債務率過高，存在風險。",choices:[
+    {text:"嚴格控制新增債務，壓縮支出",effects:{politics:7,reputation:4,connections:-2,loyalty:7}},
+    {text:"盤活存量資產，化解隱性債務",effects:{politics:9,reputation:5,connections:3,loyalty:4}},
+    {text:"向中央如實報告，爭取政策支持",effects:{politics:4,reputation:3,connections:1,loyalty:10}}]},
+  {id:"P33",title:"外資工廠搬遷",desc:"一家大型外資工廠計劃遷往東南亞。",choices:[
+    {text:"開出優惠條件極力挽留",effects:{politics:8,reputation:3,connections:6,loyalty:2}},
+    {text:"扶持本土替代產業鏈",effects:{politics:9,reputation:6,connections:3,loyalty:4}},
+    {text:"分析產業鏈優勢，向上級建議對策",effects:{politics:5,reputation:4,connections:3,loyalty:7}}]},
+  {id:"P34",title:"公共文化設施建設",desc:"省內公共文化設施嚴重不足。",choices:[
+    {text:"規劃建設省級文化中心綜合體",effects:{politics:9,reputation:7,connections:3,loyalty:3}},
+    {text:"普惠優先，鋪設基層文化站網絡",effects:{politics:7,reputation:8,connections:2,loyalty:5}},
+    {text:"引入社會力量參與文化建設",effects:{politics:5,reputation:4,connections:7,loyalty:3}}]},
+  {id:"P35",title:"省委全會報告",desc:"你需要在省委全會上做專題工作報告。",choices:[
+    {text:"提出前瞻性戰略構想，展現格局",effects:{politics:10,reputation:7,connections:2,loyalty:4}},
+    {text:"實事求是總結成績和問題",effects:{politics:6,reputation:6,connections:3,loyalty:7}},
+    {text:"緊扣中央精神，體現政治站位",effects:{politics:4,reputation:3,connections:1,loyalty:12}}]},
+],
+// ═══════════════════════════════════════════════════════════════════
+central: [
+  // --- CENTRAL 1-10 ---
+  {id:"C01",title:"國際外交博弈",desc:"某大國在台海問題上頻繁挑釁，中央政治局討論對策。",choices:[
+    {text:"主張強硬回應，展示實力",effects:{politics:8,reputation:10,connections:-3,loyalty:8}},
+    {text:"建議外交斡旋，穩定局勢",effects:{politics:10,reputation:5,connections:6,loyalty:5}},
+    {text:"提議經濟制裁作為反制",effects:{politics:7,reputation:6,connections:4,loyalty:7}}]},
+  {id:"C02",title:"全面深化改革",desc:"你被委以重任，主持新一輪全面深化改革方案。",choices:[
+    {text:"推動市場化改革，釋放活力",effects:{politics:15,reputation:8,connections:-2,loyalty:3}},
+    {text:"加強國企改革，做強做優",effects:{politics:10,reputation:5,connections:5,loyalty:8}},
+    {text:"科技創新驅動，彎道超車",effects:{politics:12,reputation:10,connections:3,loyalty:6}}]},
+  {id:"C03",title:"常委會重大議題",desc:"政治局常委會討論國家安全戰略調整。",choices:[
+    {text:"提出新型安全觀的系統方案",effects:{politics:12,reputation:6,connections:5,loyalty:8}},
+    {text:"支持現有方針，微調執行",effects:{politics:5,reputation:3,connections:8,loyalty:12}},
+    {text:"建議加大科技安全投入",effects:{politics:10,reputation:8,connections:3,loyalty:6}}]},
+  {id:"C04",title:"黨的全國代表大會",desc:"五年一度的黨代會即將召開，你參與起草工作報告。",choices:[
+    {text:"提出新時代發展理論框架",effects:{politics:15,reputation:12,connections:0,loyalty:8}},
+    {text:"總結經驗，強調繼承與創新",effects:{politics:8,reputation:6,connections:5,loyalty:12}},
+    {text:"突出民生改善和共同富裕",effects:{politics:10,reputation:15,connections:3,loyalty:5}}]},
+  {id:"C05",title:"一帶一路推進",desc:"「一帶一路」倡議遇到部分國家的質疑和阻力。",choices:[
+    {text:"加大投資力度，用成果說話",effects:{politics:10,reputation:5,connections:8,loyalty:5}},
+    {text:"調整策略，注重可持續發展",effects:{politics:8,reputation:10,connections:4,loyalty:6}},
+    {text:"加強多邊合作機制建設",effects:{politics:7,reputation:7,connections:12,loyalty:5}}]},
+  {id:"C06",title:"中美經貿摩擦",desc:"中美經貿談判陷入僵局，需要拿出對策。",choices:[
+    {text:"堅持原則不退讓，以戰促和",effects:{politics:10,reputation:12,connections:-2,loyalty:8}},
+    {text:"務實靈活，尋找妥協空間",effects:{politics:8,reputation:5,connections:8,loyalty:5}},
+    {text:"加速內循環佈局，減少依賴",effects:{politics:12,reputation:7,connections:3,loyalty:7}}]},
+  {id:"C07",title:"香港治理議題",desc:"中央討論進一步完善香港特區治理體系。",choices:[
+    {text:"加強國安法執行力度",effects:{politics:8,reputation:5,connections:2,loyalty:12}},
+    {text:"推動經濟民生改善，爭取民心",effects:{politics:10,reputation:10,connections:4,loyalty:5}},
+    {text:"完善選舉制度，確保愛國者治港",effects:{politics:7,reputation:6,connections:3,loyalty:10}}]},
+  {id:"C08",title:"軍事現代化決策",desc:"中央軍委討論加速國防現代化進程。",choices:[
+    {text:"優先發展海空力量和遠程打擊能力",effects:{politics:10,reputation:8,connections:3,loyalty:7}},
+    {text:"加強信息化和智能化作戰體系",effects:{politics:12,reputation:6,connections:4,loyalty:6}},
+    {text:"全面均衡發展各軍兵種",effects:{politics:7,reputation:5,connections:5,loyalty:9}}]},
+  {id:"C09",title:"人口政策調整",desc:"面對人口老齡化加速，需要調整人口政策。",choices:[
+    {text:"全面放開生育限制並配套激勵",effects:{politics:12,reputation:8,connections:2,loyalty:4}},
+    {text:"重點完善養老和育兒服務體系",effects:{politics:9,reputation:10,connections:3,loyalty:5}},
+    {text:"穩妥推進，先開展試點研究",effects:{politics:5,reputation:4,connections:3,loyalty:10}}]},
+  {id:"C10",title:"共同富裕路徑",desc:"中央財經委員會討論推進共同富裕的具體路徑。",choices:[
+    {text:"加大稅收調節力度，縮小貧富差距",effects:{politics:10,reputation:12,connections:-4,loyalty:6}},
+    {text:"做大蛋糕為主，分好蛋糕為輔",effects:{politics:8,reputation:6,connections:5,loyalty:7}},
+    {text:"鼓勵第三次分配，引導慈善",effects:{politics:6,reputation:8,connections:7,loyalty:5}}]},
+  // --- CENTRAL 11-20 ---
+  {id:"C11",title:"太空計劃審議",desc:"國務院討論下一階段載人航天工程計劃。",choices:[
+    {text:"加速推進載人登月工程",effects:{politics:12,reputation:10,connections:2,loyalty:5}},
+    {text:"優先發展空間站科研能力",effects:{politics:9,reputation:7,connections:3,loyalty:6}},
+    {text:"統籌規劃，確保經費可持續",effects:{politics:5,reputation:4,connections:3,loyalty:10}}]},
+  {id:"C12",title:"半導體自主研發",desc:"美國加強芯片出口管制，需要對策。",choices:[
+    {text:"舉國體制攻關，不計成本突破",effects:{politics:13,reputation:8,connections:2,loyalty:7}},
+    {text:"多路線並進，培育產業生態",effects:{politics:10,reputation:6,connections:5,loyalty:5}},
+    {text:"加強國際合作，尋找替代供應",effects:{politics:6,reputation:5,connections:10,loyalty:4}}]},
+  {id:"C13",title:"氣候峰會承諾",desc:"聯合國氣候峰會上各方壓力巨大。",choices:[
+    {text:"作出更積極的減排承諾",effects:{politics:8,reputation:12,connections:5,loyalty:3}},
+    {text:"堅持共同但有區別的責任原則",effects:{politics:6,reputation:5,connections:3,loyalty:10}},
+    {text:"提出中國方案，展示大國擔當",effects:{politics:10,reputation:9,connections:6,loyalty:5}}]},
+  {id:"C14",title:"中央經濟工作會議",desc:"一年一度的中央經濟工作會議，需定調明年經濟。",choices:[
+    {text:"積極的財政政策，穩增長為首",effects:{politics:10,reputation:6,connections:4,loyalty:5}},
+    {text:"防風險與穩增長並重",effects:{politics:7,reputation:5,connections:5,loyalty:8}},
+    {text:"結構性改革優先，忍受短期陣痛",effects:{politics:12,reputation:4,connections:-1,loyalty:6}}]},
+  {id:"C15",title:"兩岸關係緊張",desc:"台海局勢持續升溫，國際社會高度關注。",choices:[
+    {text:"加強軍事威懾，不排除武力選項",effects:{politics:8,reputation:8,connections:-3,loyalty:12}},
+    {text:"以經促統，深化兩岸經濟融合",effects:{politics:10,reputation:6,connections:5,loyalty:5}},
+    {text:"爭取國際理解，孤立台獨勢力",effects:{politics:7,reputation:7,connections:8,loyalty:6}}]},
+  {id:"C16",title:"新疆治理政策",desc:"國際社會關注新疆政策，需要回應。",choices:[
+    {text:"加強正面宣傳，邀請國際考察",effects:{politics:7,reputation:8,connections:5,loyalty:5}},
+    {text:"持續推進經濟發展和民生改善",effects:{politics:9,reputation:7,connections:3,loyalty:6}},
+    {text:"堅持現有方針，反對外部干涉",effects:{politics:5,reputation:3,connections:-2,loyalty:12}}]},
+  {id:"C17",title:"金融風險化解",desc:"部分房地產企業債務危機波及金融系統。",choices:[
+    {text:"果斷出手，防止系統性風險",effects:{politics:10,reputation:7,connections:3,loyalty:7}},
+    {text:"市場化處置，優勝劣汰",effects:{politics:8,reputation:5,connections:4,loyalty:5}},
+    {text:"穩妥推進，保障購房者權益",effects:{politics:6,reputation:10,connections:2,loyalty:6}}]},
+  {id:"C18",title:"數字人民幣推廣",desc:"數字人民幣試點擴大，討論全面推廣方案。",choices:[
+    {text:"全面推廣，搶佔數字貨幣先機",effects:{politics:12,reputation:6,connections:3,loyalty:4}},
+    {text:"穩步擴大試點，完善技術和監管",effects:{politics:7,reputation:5,connections:3,loyalty:8}},
+    {text:"加強國際合作，推動跨境應用",effects:{politics:8,reputation:5,connections:8,loyalty:4}}]},
+  {id:"C19",title:"農業安全戰略",desc:"討論加強種業自主和糧食安全戰略。",choices:[
+    {text:"啟動種業振興工程，國家重點攻關",effects:{politics:11,reputation:7,connections:2,loyalty:6}},
+    {text:"嚴守十八億畝耕地紅線",effects:{politics:6,reputation:5,connections:1,loyalty:10}},
+    {text:"多元化進口來源，降低依賴風險",effects:{politics:7,reputation:4,connections:7,loyalty:5}}]},
+  {id:"C20",title:"人工智能治理",desc:"AI技術快速發展帶來治理挑戰。",choices:[
+    {text:"制定全球領先的AI治理框架",effects:{politics:12,reputation:10,connections:4,loyalty:3}},
+    {text:"先促進產業發展，再逐步規範",effects:{politics:9,reputation:5,connections:5,loyalty:5}},
+    {text:"加強安全審查，確保黨的領導",effects:{politics:5,reputation:3,connections:2,loyalty:12}}]},
+  // --- CENTRAL 21-30 ---
+  {id:"C21",title:"南海主權維護",desc:"南海周邊國家在爭議海域加強軍事部署。",choices:[
+    {text:"強化島礁建設和常態化巡邏",effects:{politics:8,reputation:9,connections:-2,loyalty:10}},
+    {text:"通過ASEAN機制推動和平談判",effects:{politics:9,reputation:7,connections:8,loyalty:4}},
+    {text:"加強與友好國家雙邊合作",effects:{politics:7,reputation:5,connections:10,loyalty:5}}]},
+  {id:"C22",title:"全國人大立法",desc:"需要推動一項重要法律的制定或修訂。",choices:[
+    {text:"推動立法創新，填補法律空白",effects:{politics:11,reputation:7,connections:3,loyalty:5}},
+    {text:"廣泛聽取社會各界意見",effects:{politics:7,reputation:9,connections:5,loyalty:4}},
+    {text:"確保立法與黨中央精神高度一致",effects:{politics:5,reputation:3,connections:2,loyalty:12}}]},
+  {id:"C23",title:"全球衛生合作",desc:"世衛組織邀請中國加強全球衛生合作。",choices:[
+    {text:"主動分享經驗和技術，展示大國形象",effects:{politics:8,reputation:12,connections:6,loyalty:3}},
+    {text:"有選擇地參與，維護國家利益",effects:{politics:7,reputation:5,connections:4,loyalty:8}},
+    {text:"推動全球衛生治理體系改革",effects:{politics:10,reputation:8,connections:5,loyalty:5}}]},
+  {id:"C24",title:"西部大開發新篇章",desc:"討論西部大開發戰略的新一輪規劃。",choices:[
+    {text:"重點打造成渝雙城經濟圈",effects:{politics:10,reputation:6,connections:5,loyalty:5}},
+    {text:"強化生態保護，綠色發展優先",effects:{politics:7,reputation:8,connections:3,loyalty:6}},
+    {text:"全面均衡佈局，縮小區域差距",effects:{politics:6,reputation:5,connections:4,loyalty:8}}]},
+  {id:"C25",title:"黨史學習教育",desc:"中央部署新一輪黨史學習教育活動。",choices:[
+    {text:"創新學習形式，增強實效性",effects:{politics:7,reputation:6,connections:4,loyalty:7}},
+    {text:"結合工作實際，推動以學促幹",effects:{politics:8,reputation:5,connections:3,loyalty:7}},
+    {text:"嚴格按照中央要求組織落實",effects:{politics:4,reputation:3,connections:2,loyalty:12}}]},
+  {id:"C26",title:"能源戰略轉型",desc:"推進碳中和目標，需要重大能源戰略調整。",choices:[
+    {text:"大規模投資可再生能源",effects:{politics:12,reputation:8,connections:3,loyalty:4}},
+    {text:"核能與新能源並舉推進",effects:{politics:10,reputation:6,connections:4,loyalty:6}},
+    {text:"確保能源安全前提下穩步轉型",effects:{politics:6,reputation:5,connections:3,loyalty:10}}]},
+  {id:"C27",title:"鄉村振興頂層設計",desc:"全面推進鄉村振興需要國家層面統籌。",choices:[
+    {text:"大幅增加財政投入，城鄉一體化",effects:{politics:10,reputation:10,connections:2,loyalty:5}},
+    {text:"發揮市場機制，引導資本下鄉",effects:{politics:8,reputation:5,connections:7,loyalty:4}},
+    {text:"因地制宜，分類施策",effects:{politics:7,reputation:6,connections:3,loyalty:8}}]},
+  {id:"C28",title:"中央全會決議",desc:"你參與起草中央全會重要決議。",choices:[
+    {text:"提出歷史性決議的創新論述",effects:{politics:15,reputation:10,connections:0,loyalty:8}},
+    {text:"系統總結，著重歷史經驗",effects:{politics:8,reputation:6,connections:4,loyalty:10}},
+    {text:"聚焦當前問題和未來方向",effects:{politics:10,reputation:8,connections:3,loyalty:7}}]},
+  {id:"C29",title:"國際組織改革",desc:"推動聯合國和國際組織改革的提案。",choices:[
+    {text:"提出中國主導的改革方案",effects:{politics:10,reputation:8,connections:5,loyalty:6}},
+    {text:"聯合發展中國家共同推進",effects:{politics:8,reputation:7,connections:10,loyalty:4}},
+    {text:"在現有框架內爭取更大話語權",effects:{politics:6,reputation:5,connections:6,loyalty:8}}]},
+  {id:"C30",title:"國家科技大獎評審",desc:"主持國家最高科學技術獎評審工作。",choices:[
+    {text:"突破常規，獎勵原始創新",effects:{politics:10,reputation:8,connections:3,loyalty:5}},
+    {text:"兼顧基礎研究和應用轉化",effects:{politics:8,reputation:6,connections:5,loyalty:6}},
+    {text:"嚴格按照評審標準和程序執行",effects:{politics:5,reputation:4,connections:2,loyalty:10}}]},
+]};
+
+// ═══════════════════════════════════════════════════════════════════
+//  RANDOM EVENTS (15)
+// ═══════════════════════════════════════════════════════════════════
+const RANDOM_EVENTS = [
+  {id:"R01",text:"🎉 你的改革措施受到中央表揚！",effects:{politics:8,loyalty:5}},
+  {id:"R02",text:"📰 媒體報導了你的政績，民望上升。",effects:{reputation:8,politics:3}},
+  {id:"R03",text:"⚠️ 你的一位下屬被查出貪腐問題。",effects:{reputation:-5,connections:-3,loyalty:2}},
+  {id:"R04",text:"🏆 你獲得了「優秀黨務工作者」稱號。",effects:{politics:5,reputation:4,loyalty:6}},
+  {id:"R05",text:"📉 經濟下行壓力增大，地方財政吃緊。",effects:{politics:-4,reputation:-3}},
+  {id:"R06",text:"🤝 一位老同學現在是組織部的幹部。",effects:{connections:10}},
+  {id:"R07",text:"📖 你的理論文章在《求是》雜誌發表。",effects:{politics:6,reputation:5,loyalty:4}},
+  {id:"R08",text:"💬 基層群眾對你的工作作風讚不絕口。",effects:{reputation:8,loyalty:3}},
+  {id:"R09",text:"🔍 中紀委巡視組認可了你的廉政建設。",effects:{loyalty:10,reputation:4}},
+  {id:"R10",text:"⚡ 突發事件處置得當，獲上級肯定。",effects:{politics:7,connections:4}},
+  {id:"R11",text:"📚 你在中央黨校進修期間表現突出。",effects:{politics:5,connections:6,loyalty:4}},
+  {id:"R12",text:"🌐 你的外事工作獲得外國友人高度評價。",effects:{reputation:6,connections:5}},
+  {id:"R13",text:"⚠️ 一場突如其來的網絡輿論風暴涉及你的轄區。",effects:{reputation:-6,politics:-2}},
+  {id:"R14",text:"🎖️ 你所在的黨組織被評為全國先進基層黨組織。",effects:{politics:6,reputation:5,loyalty:5}},
+  {id:"R15",text:"💡 你提出的創新方案被上級採納推廣。",effects:{politics:8,reputation:4,connections:3}},
+];
+
+// ═══════════════════════════════════════════════════════════════════
+//  GAME STATE
+// ═══════════════════════════════════════════════════════════════════
+let S = {
+  screen:"title", playerName:"",
+  stats:{politics:10,connections:10,loyalty:15,reputation:5},
+  turn:1, currentEvent:null, lastEffects:null, randomMsg:null,
+  log:[], choiceMade:false, gameOver:false, promotionMsg:null,
+  eventCount:{},  // tracks how many times each event id was shown
+};
+
+// ═══════════════════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════════════════
+function ts(s){return s.politics+s.connections+s.loyalty+s.reputation}
+function gR(sc){let r=RANKS[0];for(const x of RANKS){if(sc>=x.threshold)r=x;else break}return r}
+function gN(sc){for(const r of RANKS)if(sc<r.threshold)return r;return null}
+function gT(rid){return rid<=3?"local":rid<=7?"provincial":"central"}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function cl(v,lo,hi){return Math.max(lo,Math.min(hi,v))}
+function bc(p){return p>66?"#22c55e":p>33?"#eab308":"#ef4444"}
+
+// Pick an event that hasn't been shown 2+ times
+function pickEvent(tier){
+  const pool=EVENTS[tier]||EVENTS.local;
+  // filter to events shown < 2 times
+  const available=pool.filter(e=>(S.eventCount[e.id]||0)<2);
+  if(available.length===0){
+    // reset counts for this tier if exhausted
+    pool.forEach(e=>{S.eventCount[e.id]=0});
+    return pick(pool);
+  }
+  return pick(available);
+}
+
+function pickRandomEvent(){
+  const available=RANDOM_EVENTS.filter(e=>(S.eventCount[e.id]||0)<2);
+  if(available.length===0){
+    RANDOM_EVENTS.forEach(e=>{S.eventCount[e.id]=0});
+    return pick(RANDOM_EVENTS);
+  }
+  return pick(available);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════════════════════════════
+const $=id=>document.getElementById(id);
+const app=()=>document.getElementById("app");
+
+function render(){
+  switch(S.screen){
+    case"title":renderTitle();break;
+    case"game":renderGame();break;
+    case"gameover":renderEnd(false);break;
+    case"victory":renderEnd(true);break;
+  }
+}
+
+function renderTitle(){
+  const evtTotal=Object.keys(EVENTS).reduce((s,k)=>s+EVENTS[k].length,0);
+  app().innerHTML=`
+    <div class="screen title-screen">
+      <div style="text-align:center;max-width:480px;padding:40px;">
+        <div class="title-label">POLITICAL CAREER RPG</div>
+        <div class="title-text">紅色崛起</div>
+        <div class="title-sub">從基層黨員做起，歷經磨練<br>一步步攀登至權力的巔峰</div>
+        <div style="margin-bottom:24px">
+          <div class="input-label">輸入你的姓名：</div>
+          <input type="text" id="ni" class="name-input" placeholder="例：王建國" value="${S.playerName}">
+        </div>
+        <button id="sb" class="btn-primary" ${!S.playerName.trim()?'disabled':''}>開始仕途</button>
+        <div class="instructions">
+          <strong>遊戲說明</strong>
+          每回合你將面臨一個事件，做出選擇影響四項屬性：<br>
+          📊 政績 · 🤝 人脈 · ⭐ 忠誠 · 📢 名聲<br>
+          四項屬性總和決定你的官階晉升。<br>
+          目標：從黨員升至中共中央總書記！<br><br>
+          ⚠️ 縣級以上，任何屬性歸零則仕途終結！<br>
+          📋 共 ${evtTotal} 個劇情事件 + ${RANDOM_EVENTS.length} 個隨機事件，同一事件最多出現兩次
+        </div>
+      </div>
+    </div>`;
+  $("ni").addEventListener("input",e=>{S.playerName=e.target.value;$("sb").disabled=!S.playerName.trim()});
+  $("ni").addEventListener("keydown",e=>{if(e.key==="Enter")startGame()});
+  $("sb").addEventListener("click",startGame);
+  $("ni").focus();
+}
+
+function startGame(){
+  if(!S.playerName.trim())return;
+  S.screen="game";S.stats={politics:10,connections:10,loyalty:15,reputation:5};
+  S.turn=1;S.log=[];S.gameOver=false;S.promotionMsg=null;S.eventCount={};
+  newEvt("local");render();
+}
+
+function newEvt(tier){
+  const evt=pickEvent(tier);
+  S.eventCount[evt.id]=(S.eventCount[evt.id]||0)+1;
+  S.currentEvent=evt;S.lastEffects=null;S.randomMsg=null;S.choiceMade=false;S.promotionMsg=null;
+}
+
+function renderGame(){
+  const sc=ts(S.stats),rank=gR(sc),next=gN(sc);
+  const pct=next?((sc-rank.threshold)/(next.threshold-rank.threshold))*100:100;
+
+  let sb="";
+  for(const[k,v]of Object.entries(S.stats)){
+    const p=Math.min(v/100*100,100);
+    sb+=`<div class="stat-row"><div class="stat-header"><span>${SM[k].icon} ${SM[k].label}</span><span class="stat-val">${v}</span></div><div class="stat-bar-outer"><div class="stat-bar-inner" style="width:${p}%;background:${bc(p)}"></div></div></div>`;
+  }
+
+  let hh="";
+  for(let i=RANKS.length-1;i>=0;i--){
+    const r=RANKS[i],c=r.id===rank.id?"hierarchy-current":r.id<rank.id?"hierarchy-past":"hierarchy-future";
+    hh+=`<div class="hierarchy-item ${c}" style="width:${40+r.id*5}%;max-width:280px">${r.id===rank.id?"▸ ":""}${r.title}${r.id===rank.id?" ◂":""}</div>`;
+  }
+
+  let ch="";
+  if(S.currentEvent)S.currentEvent.choices.forEach((c,i)=>{ch+=`<button class="choice-btn" data-i="${i}" ${S.choiceMade?'disabled':''}>${c.text}</button>`});
+
+  let ef="";
+  if(S.lastEffects){let it="";for(const[k,v]of Object.entries(S.lastEffects))if(SM[k])it+=`<span class="${v>0?"effect-pos":"effect-neg"}">${SM[k].icon} ${SM[k].label} ${v>0?"+":""}${v}</span>`;ef=`<div class="effects">${it}</div>`}
+
+  const pm=S.promotionMsg?`<div class="promotion-banner">🎊 ${S.promotionMsg}</div>`:"";
+  const rm=S.randomMsg?`<div class="random-event">${S.randomMsg}</div>`:"";
+  const nb=S.choiceMade&&!S.gameOver?`<button id="nb" class="btn-primary next-btn">下一回合 →</button>`:"";
+  let lg=S.log.map(e=>`<div class="log-entry"><span class="log-turn">第${e.turn}回合</span> ${e.text}</div>`).join("");
+  if(!lg)lg=`<div style="color:#555;font-style:italic">遊戲記錄將顯示在這裡...</div>`;
+
+  // unique events seen
+  const seen=Object.keys(S.eventCount).length;
+  const total=Object.keys(EVENTS).reduce((s,k)=>s+EVENTS[k].length,0)+RANDOM_EVENTS.length;
+
+  app().innerHTML=`
+    <div class="top-bar">
+      <div><span class="logo">紅色崛起</span><span class="player-name">${S.playerName} 同志</span></div>
+      <div class="info"><span class="turn">回合 ${S.turn}</span><span class="score">總分 ${sc}</span></div>
+    </div>
+    <div class="game-layout">
+      <div>
+        <div class="sidebar-card" style="text-align:center">
+          <div class="rank-org">${rank.org}</div>
+          <div class="rank-title" style="color:${rank.color}">${rank.title}</div>
+          <div class="rank-en">${rank.titleEn}</div>
+          ${next?`<div class="progress-label">晉升進度：${sc} / ${next.threshold}</div><div class="progress-bar-outer"><div class="progress-bar-inner" style="width:${pct}%"></div></div><div class="next-rank">下一級：${next.title}</div>`:`<div class="progress-label" style="color:#fbbf24;font-weight:700;margin-top:12px">已達最高職位！</div>`}
+          <div style="border-top:1px solid #222;margin-top:12px;padding-top:12px">${sb}</div>
+        </div>
+        <div class="sidebar-card">
+          <div style="font-size:12px;color:#777;margin-bottom:8px;font-weight:600">官階體系</div>
+          <div class="hierarchy">${hh}</div>
+        </div>
+        <div class="event-count">已觸發 ${seen}/${total} 事件</div>
+      </div>
+      <div>
+        ${pm}
+        ${S.currentEvent?`<div class="event-card"><div class="event-title">${S.currentEvent.title}</div><div class="event-desc">${S.currentEvent.desc}</div><div class="choices">${ch}</div></div>`:""}
+        ${ef}${rm}${nb}
+        <div class="game-log" id="gl">${lg}</div>
+      </div>
+    </div>`;
+
+  document.querySelectorAll(".choice-btn").forEach(b=>b.addEventListener("click",()=>handleChoice(parseInt(b.dataset.i))));
+  if($("nb"))$("nb").addEventListener("click",nextTurn);
+  const gl=$("gl");if(gl)gl.scrollTop=gl.scrollHeight;
+}
+
+function handleChoice(idx){
+  if(S.choiceMade)return;
+  S.choiceMade=true;
+  const ch=S.currentEvent.choices[idx];
+  const oldRank=gR(ts(S.stats));
+  for(const[k,v]of Object.entries(ch.effects))if(S.stats[k]!==undefined)S.stats[k]=cl(S.stats[k]+v,0,999);
+  S.lastEffects=ch.effects;
+  S.randomMsg=null;
+  if(Math.random()<0.3){
+    const re=pickRandomEvent();
+    S.eventCount[re.id]=(S.eventCount[re.id]||0)+1;
+    S.randomMsg=re.text;
+    for(const[k,v]of Object.entries(re.effects))if(S.stats[k]!==undefined)S.stats[k]=cl(S.stats[k]+v,0,999);
+  }
+  const ns=ts(S.stats),nr=gR(ns);
+  if(nr.id>oldRank.id)S.promotionMsg=`恭喜晉升為【${nr.title}】！`;
+  if(nr.id===RANKS.length-1)S.gameOver=true;
+  S.log.push({turn:S.turn,text:`${S.currentEvent.title}：${ch.text}`});
+  if(S.randomMsg)S.log.push({turn:S.turn,text:S.randomMsg});
+  if(nr.id>oldRank.id)S.log.push({turn:S.turn,text:`🎊 晉升為${nr.title}！`});
+  if(oldRank.id>=2){
+    const{politics,loyalty,connections,reputation}=S.stats;
+    if(politics<=0||loyalty<=0||connections<=0||reputation<=0){
+      S.log.push({turn:S.turn,text:"⚠️ 因表現不佳被免職..."});
+      S.screen="gameover";render();return;
+    }
+  }
+  if(S.gameOver)setTimeout(()=>{S.screen="victory";render()},1500);
+  render();
+}
+
+function nextTurn(){
+  S.turn++;S.promotionMsg=null;
+  newEvt(gT(gR(ts(S.stats)).id));render();
+}
+
+function renderEnd(win){
+  const sc=ts(S.stats),rank=gR(sc);
+  let st="";
+  for(const[k,v]of Object.entries(S.stats)){
+    const dead=!win&&v<=0?" end-stat-dead":"";
+    st+=`<div class="end-stat"><div class="end-stat-val${dead}">${v}</div><div class="end-stat-label">${SM[k].icon} ${SM[k].label}</div></div>`;
+  }
+  const seen=Object.keys(S.eventCount).length;
+  if(win){
+    app().innerHTML=`
+      <div class="screen" style="background:linear-gradient(180deg,#1a0a00,#0a0a0a)">
+        <div style="text-align:center;max-width:480px;padding:40px">
+          <div style="font-size:64px;margin-bottom:8px">🏆</div>
+          <div style="font-size:14px;letter-spacing:6px;color:#fbbf24;margin-bottom:12px">CONGRATULATIONS</div>
+          <div style="font-size:36px;font-weight:900;color:#FFD700;text-shadow:0 0 30px rgba(255,215,0,0.4);margin-bottom:8px">登頂成功！</div>
+          <div style="font-size:18px;color:#ccc;margin-bottom:24px;line-height:1.6">${S.playerName} 同志歷經 ${S.turn} 回合的奮鬥<br>成功當選為<span style="color:#FFD700;font-weight:700">中共中央總書記</span></div>
+          <div style="background:#1a1a1a;border-radius:12px;padding:20px;margin-bottom:24px;border:1px solid #333">
+            <div style="font-size:14px;color:#888;margin-bottom:12px">最終屬性</div>
+            <div class="end-stats">${st}</div>
+            <div style="font-size:16px;color:#fbbf24;font-weight:700">總分：${sc} · 觸發事件：${seen}</div>
+          </div>
+          <button id="rb" class="btn-primary btn-gold">再來一次</button>
+        </div>
+      </div>`;
+  } else {
+    app().innerHTML=`
+      <div class="screen title-screen">
+        <div style="text-align:center;max-width:420px;padding:40px">
+          <div style="font-size:48px;margin-bottom:16px">💀</div>
+          <div style="font-size:32px;font-weight:800;color:#dc2626;margin-bottom:12px">仕途終結</div>
+          <div style="font-size:16px;color:#aaa;margin-bottom:8px">${S.playerName} 同志的政治生涯在第 ${S.turn} 回合結束</div>
+          <div style="font-size:20px;color:${rank.color};font-weight:700;margin-bottom:24px">最終職位：${rank.title}</div>
+          <div class="end-stats">${st}</div>
+          <div style="font-size:13px;color:#666;margin-bottom:16px">觸發事件：${seen}</div>
+          <button id="rb" class="btn-primary">重新開始</button>
+        </div>
+      </div>`;
+  }
+  $("rb").addEventListener("click",()=>{S.screen="title";S.playerName="";render()});
+}
+
+// ═══════════════════════════════════════════════════════════════════
+render();
+</script>
+</body>
+</html>
